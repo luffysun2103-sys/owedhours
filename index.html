@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OwedHours - free hours & payments tracker</title>
+<meta name="description" content="Track hours worked and money owed for tutors, nannies, cleaners and dog walkers. Free, no sign-up, your data stays on your device.">
+<style>
+  :root { --ink:#1d2b2a; --muted:#66706f; --brand:#1f5f5b; --brand-soft:#eaf3f2; --line:#dfe5e4; --owed:#b00020; --bg:#f7f9f9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:var(--bg); font-size:15px; }
+  header { background:var(--brand); color:#fff; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  header h1 { font-size:20px; margin:0; }
+  header small { opacity:.8; }
+  nav { display:flex; gap:4px; background:#fff; border-bottom:1px solid var(--line); padding:0 12px; overflow-x:auto; }
+  nav button { background:none; border:0; padding:12px 14px; font:inherit; color:var(--muted); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
+  nav button.on { color:var(--brand); border-color:var(--brand); font-weight:600; }
+  main { max-width:960px; margin:0 auto; padding:20px; }
+  section { display:none; } section.on { display:block; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  h2 { font-size:17px; margin:0 0 12px; }
+  form.row { display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:10px; align-items:end; }
+  label { display:flex; flex-direction:column; font-size:12px; color:var(--muted); gap:4px; }
+  input, select { font:inherit; padding:8px; border:1px solid var(--line); border-radius:6px; background:#fffdf3; color:var(--ink); min-width:0; }
+  button.primary { background:var(--brand); color:#fff; border:0; border-radius:6px; padding:9px 14px; font:inherit; font-weight:600; cursor:pointer; }
+  button.ghost { background:none; border:1px solid var(--line); border-radius:6px; padding:6px 10px; font:inherit; cursor:pointer; color:var(--ink); }
+  button.x { background:none; border:0; color:var(--muted); cursor:pointer; font-size:16px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); }
+  th { font-size:12px; color:var(--muted); font-weight:600; }
+  td.n, th.n { text-align:right; font-variant-numeric: tabular-nums; }
+  .owed { color:var(--owed); font-weight:700; }
+  .tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:16px; }
+  .tile { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .tile b { display:block; font-size:24px; margin-top:4px; font-variant-numeric: tabular-nums; }
+  .tile span { font-size:12px; color:var(--muted); }
+  .empty { color:var(--muted); padding:12px 0; }
+  .pro { border:1px dashed var(--brand); background:var(--brand-soft); }
+  .pro ul { margin:6px 0 0; padding-left:18px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .stmt-head { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .total-row td { font-weight:700; border-top:2px solid var(--brand); }
+  @media print {
+    header, nav, .no-print { display:none !important; }
+    body, main { background:#fff; padding:0; }
+    section { display:none !important; } #statement { display:block !important; }
+    .card { border:0; padding:0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>OwedHours</h1><small>Hours worked &amp; money owed - free, no sign-up</small></div>
+  <div class="muted" style="color:#d8ecea">Saved on this device only</div>
+</header>
+<nav>
+  <button data-tab="dashboard" class="on">Balances</button>
+  <button data-tab="log">Log a session</button>
+  <button data-tab="payments">Payments</button>
+  <button data-tab="clients">Clients</button>
+  <button data-tab="statement">Statement</button>
+  <button data-tab="settings">Backup</button>
+</nav>
+<main>
+
+<section id="dashboard" class="on">
+  <div class="tiles">
+    <div class="tile"><span>Total still owed</span><b id="t-owed" class="owed">0</b></div>
+    <div class="tile"><span>Hours this month</span><b id="t-hours">0</b></div>
+    <div class="tile"><span>Earned this month</span><b id="t-earned">0</b></div>
+  </div>
+  <div class="card">
+    <h2>By client</h2>
+    <table><thead><tr><th>Client</th><th class="n">Hours</th><th class="n">Earned</th><th class="n">Paid</th><th class="n">Still owed</th></tr></thead>
+    <tbody id="bal-body"></tbody></table>
+  </div>
+  <div class="card pro no-print">
+    <h2>Coming in Pro</h2>
+    <div class="muted">The free tracker stays free. Pro will add:</div>
+    <ul class="muted">
+      <li>Sync between your phone and laptop (and share a live view with the family you work for)</li>
+      <li>PDF invoices &amp; receipts with your logo</li>
+      <li>Automatic monthly summaries and payment reminders</li>
+    </ul>
+  </div>
+</section>
+
+<section id="log">
+  <div class="card">
+    <h2>Log a session</h2>
+    <form class="row" id="f-session">
+      <label>Date<input type="date" name="date" required></label>
+      <label>Client<select name="client" required></select></label>
+      <label>Start<input type="time" name="start" required></label>
+      <label>End<input type="time" name="end" required></label>
+      <label>Break (min)<input type="number" name="brk" min="0" step="5" value="0"></label>
+      <label>Extras<input type="number" name="extras" min="0" step="0.01" placeholder="0"></label>
+      <label style="grid-column: span 2">Notes<input name="note" placeholder="e.g. Maths homework"></label>
+      <button class="primary">Add session</button>
+    </form>
+    <p class="muted" id="session-preview"></p>
+  </div>
+  <div class="card">
+    <h2>Recent sessions</h2>
+    <table><thead><tr><th>Date</th><th>Client</th><th>Time</th><th class="n">Hours</th><th class="n">Amount</th><th>Notes</th><th></th></tr></thead>
+    <tbody id="log-body"></tbody></table>
+  </div>
+</section>
+
+<section id="payments">
+  <div class="card">
+    <h2>Record a payment</h2>
+    <form class="row" id="f-pay">
+      <label>Date<input type="date" name="date" required></label>
+      <label>Client<select name="client" required></select></label>
+      <label>Amount<input type="number" name="amount" min="0" step="0.01" required></label>
+      <label>Method<select name="method"><option>Cash</option><option>Bank transfer</option><option>Card</option><option>UPI</option><option>PayPal</option><option>Venmo</option><option>Cheque</option><option>Other</option></select></label>
+      <button class="primary">Add payment</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Payments received</h2>
+    <table><thead><tr><th>Date</th><th>Client</th><th>Method</th><th class="n">Amount</th><th></th></tr></thead>
+    <tbody id="pay-body"></tbody></table>
+  </div>
+</section>
+
+<section id="clients">
+  <div class="card">
+    <h2>Add a client</h2>
+    <form class="row" id="f-client">
+      <label style="grid-column: span 2">Name<input name="name" required placeholder="e.g. The Lee family"></label>
+      <label>Hourly rate<input type="number" name="rate" min="0" step="0.01" required></label>
+      <button class="primary">Add client</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Your clients</h2>
+    <table><thead><tr><th>Name</th><th class="n">Hourly rate</th><th></th></tr></thead>
+    <tbody id="client-body"></tbody></table>
+    <p class="muted">Changing a rate only affects sessions you log afterwards.</p>
+  </div>
+</section>
+
+<section id="statement">
+  <div class="card no-print">
+    <form class="row" id="f-stmt">
+      <label>Client<select name="client"></select></label>
+      <label>Month<input type="month" name="month"></label>
+      <button type="button" class="primary" id="print-btn">Print / Save as PDF</button>
+    </form>
+  </div>
+  <div class="card" id="stmt-out"></div>
+</section>
+
+<section id="settings">
+  <div class="card">
+    <h2>Your details</h2>
+    <form class="row" id="f-me">
+      <label style="grid-column: span 2">Your name / business<input name="name"></label>
+      <label style="grid-column: span 2">Contact (shown on statements)<input name="contact"></label>
+      <label>Currency sign<input name="cur" maxlength="4" placeholder="$"></label>
+      <button class="primary">Save</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Backup</h2>
+    <p class="muted">Your data lives only in this browser. Download a backup now and then, and use it to move to another device.</p>
+    <button class="ghost" id="export">Download backup</button>
+    <label class="ghost" style="display:inline-block; padding:6px 10px; border:1px solid var(--line); border-radius:6px; cursor:pointer; color:var(--ink); font-size:15px">Restore from backup<input type="file" id="import" accept="application/json" hidden></label>
+    <button class="ghost" id="wipe" style="color:var(--owed)">Erase everything</button>
+  </div>
+</section>
+
+</main>
+<script>
+(() => {
+  const KEY = "owedhours.v1";
+  const blank = { me:{ name:"", contact:"", cur:"" }, clients:[], sessions:[], payments:[] };
+  let db;
+  try { db = Object.assign(structuredClone(blank), JSON.parse(localStorage.getItem(KEY) || "{}")); }
+  catch { db = structuredClone(blank); }
+  const save = () => { localStorage.setItem(KEY, JSON.stringify(db)); render(); };
+  const id = () => Math.random().toString(36).slice(2, 10);
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const money = n => (db.me.cur || "") + (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const hrs = n => (Math.round(n * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const today = () => new Date().toISOString().slice(0, 10);
+  const thisMonth = () => today().slice(0, 7);
+  const fmtDate = d => new Date(d + "T00:00").toLocaleDateString(undefined, { day:"numeric", month:"short", year:"numeric" });
+  const clientName = cid => db.clients.find(c => c.id === cid)?.name ?? "(deleted client)";
+
+  function hoursBetween(start, end, brk) {
+    const [sh, sm] = start.split(":").map(Number), [eh, em] = end.split(":").map(Number);
+    let mins = (eh * 60 + em) - (sh * 60 + sm);
+    if (mins < 0) mins += 1440;               // past midnight
+    return Math.max(0, Math.round(((mins - (Number(brk) || 0)) / 60) * 100) / 100);
+  }
+  const amount = s => s.hours * s.rate + (Number(s.extras) || 0);
+
+  function totals(cid, month) {
+    const inM = d => !month || d.startsWith(month);
+    const ss = db.sessions.filter(s => (!cid || s.client === cid) && inM(s.date));
+    const ps = db.payments.filter(p => (!cid || p.client === cid) && inM(p.date));
+    const earned = ss.reduce((a, s) => a + amount(s), 0);
+    const paid = ps.reduce((a, p) => a + Number(p.amount), 0);
+    return { hours: ss.reduce((a, s) => a + s.hours, 0), earned, paid, owed: earned - paid, sessions: ss };
+  }
+
+  // tabs
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("nav button, section").forEach(x => x.classList.remove("on"));
+    b.classList.add("on"); $("#" + b.dataset.tab).classList.add("on");
+    if (b.dataset.tab !== "clients" && !db.clients.length && ["log","payments","statement"].includes(b.dataset.tab)) {
+      alert("Add a client first."); $('nav [data-tab="clients"]').click();
+    }
+  });
+
+  // forms
+  const fs = $("#f-session");
+  fs.date.value = today();
+  const preview = () => {
+    const c = db.clients.find(c => c.id === fs.client.value);
+    if (!c || !fs.start.value || !fs.end.value) { $("#session-preview").textContent = ""; return; }
+    const h = hoursBetween(fs.start.value, fs.end.value, fs.brk.value);
+    $("#session-preview").textContent = `${hrs(h)} h × ${money(c.rate)} = ${money(h * c.rate + (Number(fs.extras.value) || 0))}`;
+  };
+  fs.oninput = preview;
+  fs.onsubmit = e => {
+    e.preventDefault();
+    const c = db.clients.find(c => c.id === fs.client.value); if (!c) return;
+    db.sessions.push({ id:id(), date:fs.date.value, client:c.id, start:fs.start.value, end:fs.end.value,
+      brk:Number(fs.brk.value) || 0, extras:Number(fs.extras.value) || 0, note:fs.note.value.trim(),
+      hours:hoursBetween(fs.start.value, fs.end.value, fs.brk.value), rate:Number(c.rate) });
+    const keep = fs.client.value; fs.reset(); fs.date.value = today(); fs.client.value = keep; fs.brk.value = 0;
+    $("#session-preview").textContent = "Saved."; save();
+  };
+  const fp = $("#f-pay"); fp.date.value = today();
+  fp.onsubmit = e => {
+    e.preventDefault();
+    db.payments.push({ id:id(), date:fp.date.value, client:fp.client.value, amount:Number(fp.amount.value), method:fp.method.value });
+    fp.amount.value = ""; save();
+  };
+  const fc = $("#f-client");
+  fc.onsubmit = e => {
+    e.preventDefault();
+    db.clients.push({ id:id(), name:fc.name.value.trim(), rate:Number(fc.rate.value) });
+    fc.reset(); save();
+  };
+  const fm = $("#f-me");
+  fm.onsubmit = e => { e.preventDefault(); db.me = { name:fm.name.value.trim(), contact:fm.contact.value.trim(), cur:fm.cur.value.trim() }; save(); };
+  const st = $("#f-stmt"); st.month.value = thisMonth(); st.oninput = renderStatement;
+  $("#print-btn").onclick = () => window.print();
+
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-del]"); if (!b) return;
+    const [kind, did] = b.dataset.del.split(":");
+    if (kind === "clients" && db.sessions.some(s => s.client === did) && !confirm("This client has sessions. Delete the client anyway? (Sessions stay in your totals.)")) return;
+    db[kind] = db[kind].filter(x => x.id !== did); save();
+  });
+
+  $("#export").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type:"application/json" }));
+    a.download = `owedhours-backup-${today()}.json`; a.click();
+  };
+  $("#import").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!Array.isArray(d.clients) || !Array.isArray(d.sessions)) throw 0;
+      if (confirm("Replace everything here with this backup?")) { db = Object.assign(structuredClone(blank), d); save(); }
+    } catch { alert("That file isn't an OwedHours backup."); }
+    e.target.value = "";
+  };
+  $("#wipe").onclick = () => { if (confirm("Erase all clients, sessions and payments on this device? This can't be undone.")) { db = structuredClone(blank); save(); } };
+
+  function renderStatement() {
+    const cid = st.client.value, m = st.month.value;
+    const out = $("#stmt-out");
+    if (!cid || !m) { out.innerHTML = '<p class="empty">Pick a client and month.</p>'; return; }
+    const cur = totals(cid, m);
+    const before = db.sessions.filter(s => s.client === cid && s.date < m).reduce((a, s) => a + amount(s), 0)
+                 - db.payments.filter(p => p.client === cid && p.date < m).reduce((a, p) => a + Number(p.amount), 0);
+    const due = before + cur.earned - cur.paid;
+    const monthLabel = new Date(m + "-01T00:00").toLocaleDateString(undefined, { month:"long", year:"numeric" });
+    const rows = cur.sessions.sort((a, b) => a.date.localeCompare(b.date)).map(s =>
+      `<tr><td>${fmtDate(s.date)}</td><td>${esc(s.start)}-${esc(s.end)}</td><td>${esc(s.note)}</td><td class="n">${hrs(s.hours)}</td><td class="n">${money(amount(s))}</td></tr>`).join("");
+    out.innerHTML = `
+      <div class="stmt-head"><div><h2 style="font-size:22px;color:var(--brand)">${esc(db.me.name || "Your name")}</h2><div class="muted">${esc(db.me.contact)}</div></div>
+      <div style="text-align:right"><b>Statement</b><div class="muted">${esc(clientName(cid))} · ${monthLabel}</div><div class="muted">Issued ${fmtDate(today())}</div></div></div>
+      <table style="margin-top:16px"><thead><tr><th>Date</th><th>Time</th><th>Notes</th><th class="n">Hours</th><th class="n">Amount</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5" class="empty">No sessions this month.</td></tr>'}</tbody></table>
+      <table style="margin-top:16px; max-width:360px; margin-left:auto">
+        <tr><td>Hours this month</td><td class="n">${hrs(cur.hours)}</td></tr>
+        <tr><td>Charges this month</td><td class="n">${money(cur.earned)}</td></tr>
+        <tr><td>Unpaid from earlier</td><td class="n">${money(before)}</td></tr>
+        <tr><td>Payments received</td><td class="n">-${money(cur.paid)}</td></tr>
+        <tr class="total-row"><td>Balance due</td><td class="n owed">${money(due)}</td></tr>
+      </table>`;
+  }
+
+  function render() {
+    const opts = db.clients.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+    document.querySelectorAll('select[name="client"]').forEach(s => { const v = s.value; s.innerHTML = opts; if (db.clients.some(c => c.id === v)) s.value = v; });
+
+    const all = totals(), month = totals(null, thisMonth());
+    $("#t-owed").textContent = money(all.owed);
+    $("#t-hours").textContent = hrs(month.hours);
+    $("#t-earned").textContent = money(month.earned);
+    const ids = [...new Set([...db.clients.map(c => c.id), ...db.sessions.map(s => s.client)])];
+    $("#bal-body").innerHTML = ids.length ? ids.map(cid => { const t = totals(cid);
+      return `<tr><td>${esc(clientName(cid))}</td><td class="n">${hrs(t.hours)}</td><td class="n">${money(t.earned)}</td><td class="n">${money(t.paid)}</td><td class="n ${t.owed > 0.004 ? "owed" : ""}">${money(t.owed)}</td></tr>`; }).join("")
+      : '<tr><td colspan="5" class="empty">Start by adding a client, then log your first session.</td></tr>';
+
+    const ss = [...db.sessions].sort((a, b) => b.date.localeCompare(a.date) || b.start.localeCompare(a.start));
+    $("#log-body").innerHTML = ss.length ? ss.slice(0, 100).map(s =>
+      `<tr><td>${fmtDate(s.date)}</td><td>${esc(clientName(s.client))}</td><td>${esc(s.start)}-${esc(s.end)}</td><td class="n">${hrs(s.hours)}</td><td class="n">${money(amount(s))}</td><td>${esc(s.note)}</td><td><button class="x" title="Delete" data-del="sessions:${s.id}">×</button></td></tr>`).join("")
+      : '<tr><td colspan="7" class="empty">No sessions yet.</td></tr>';
+
+    const ps = [...db.payments].sort((a, b) => b.date.localeCompare(a.date));
+    $("#pay-body").innerHTML = ps.length ? ps.map(p =>
+      `<tr><td>${fmtDate(p.date)}</td><td>${esc(clientName(p.client))}</td><td>${esc(p.method)}</td><td class="n">${money(p.amount)}</td><td><button class="x" title="Delete" data-del="payments:${p.id}">×</button></td></tr>`).join("")
+      : '<tr><td colspan="5" class="empty">No payments yet.</td></tr>';
+
+    $("#client-body").innerHTML = db.clients.length ? db.clients.map(c =>
+      `<tr><td>${esc(c.name)}</td><td class="n">${money(c.rate)}</td><td><button class="x" title="Delete" data-del="clients:${c.id}">×</button></td></tr>`).join("")
+      : '<tr><td colspan="3" class="empty">No clients yet.</td></tr>';
+
+    fm.name.value = db.me.name; fm.contact.value = db.me.contact; fm.cur.value = db.me.cur;
+    renderStatement(); preview();
+  }
+  render();
+})();
+</script>
+</body>
+</html>
