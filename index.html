@@ -52,6 +52,12 @@
   .tpl-btn { background:#fff; color:var(--brand); font-weight:700; text-decoration:none; padding:7px 14px; border-radius:6px; font-size:14px; white-space:nowrap; }
   .tpl-card { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; border-color:var(--brand); }
   .primary-link { background:var(--brand); color:#fff; font-weight:700; text-decoration:none; padding:10px 16px; border-radius:6px; white-space:nowrap; }
+  .site-foot { border-top:1px solid var(--line); background:#fff; margin-top:24px; padding:24px 20px 16px; }
+  .foot-grid { max-width:960px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:20px; font-size:13px; color:var(--muted); }
+  .foot-grid b { color:var(--ink); font-size:14px; }
+  .foot-grid p { margin:6px 0 0; line-height:1.5; }
+  .foot-grid a { color:var(--brand); }
+  .foot-copy { max-width:960px; margin:16px auto 0; font-size:12px; color:var(--muted); }
   @media print {
     header, nav, .no-print { display:none !important; }
     body, main { background:#fff; padding:0; }
@@ -195,6 +201,24 @@
 </section>
 
 </main>
+<footer class="no-print site-foot">
+  <div class="foot-grid">
+    <div>
+      <b>About OwedHours</b>
+      <p>OwedHours makes simple money tools for people paid by the hour: tutors, nannies, cleaners, dog walkers, coaches and freelancers. This tracker is free and built by an independent maker.</p>
+    </div>
+    <div>
+      <b>Privacy</b>
+      <p>No account and no tracking. Everything you enter is saved only in this browser on your device and is never sent to us. Use <i>Backup</i> to keep a copy.</p>
+    </div>
+    <div>
+      <b>Contact &amp; products</b>
+      <p><a href="https://www.facebook.com/profile.php?id=61597594725862" target="_blank" rel="noopener">OwedHours on Facebook</a> (message us there)<br>
+      <a href="https://payhip.com/b/zlWYR" target="_blank" rel="noopener">Spreadsheet template - $6.99</a></p>
+    </div>
+  </div>
+  <div class="foot-copy">&copy; 2026 OwedHours</div>
+</footer>
 <script>
 (() => {
   const KEY = "owedhours.v1";
