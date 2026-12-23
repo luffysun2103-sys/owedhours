@@ -40,6 +40,9 @@
   .muted { color:var(--muted); font-size:13px; }
   .stmt-head { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .total-row td { font-weight:700; border-top:2px solid var(--brand); }
+  .tpl-btn { background:#fff; color:var(--brand); font-weight:700; text-decoration:none; padding:7px 14px; border-radius:6px; font-size:14px; white-space:nowrap; }
+  .tpl-card { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; border-color:var(--brand); }
+  .primary-link { background:var(--brand); color:#fff; font-weight:700; text-decoration:none; padding:10px 16px; border-radius:6px; white-space:nowrap; }
   @media print {
     header, nav, .no-print { display:none !important; }
     body, main { background:#fff; padding:0; }
@@ -51,7 +54,10 @@
 <body>
 <header>
   <div><h1>OwedHours</h1><small>Hours worked &amp; money owed - free, no sign-up</small></div>
-  <div class="muted" style="color:#d8ecea">Saved on this device only</div>
+  <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap">
+    <span class="muted" style="color:#d8ecea">Saved on this device only</span>
+    <a class="tpl-btn" href="https://payhip.com/b/zlWYR" target="_blank" rel="noopener">Get the spreadsheet version</a>
+  </div>
 </header>
 <nav>
   <button data-tab="dashboard" class="on">Balances</button>
@@ -73,6 +79,13 @@
     <h2>By client</h2>
     <table><thead><tr><th>Client</th><th class="n">Hours</th><th class="n">Earned</th><th class="n">Paid</th><th class="n">Still owed</th></tr></thead>
     <tbody id="bal-body"></tbody></table>
+  </div>
+  <div class="card no-print tpl-card">
+    <div>
+      <h2>Prefer a spreadsheet?</h2>
+      <div class="muted">The same tracker as an Excel &amp; Google Sheets template: log sessions, see who still owes you, and print a monthly statement. One-time purchase, no subscription.</div>
+    </div>
+    <a class="primary-link" href="https://payhip.com/b/zlWYR" target="_blank" rel="noopener">Get the template - $6.99</a>
   </div>
   <div class="card pro no-print">
     <h2>Coming in Pro</h2>
